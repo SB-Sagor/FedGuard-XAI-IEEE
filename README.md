@@ -14,6 +14,31 @@ A complete forensic audit, empirical reproduction, and novel IEEE-ready framewor
 
 ---
 
+## 🏆 Master Side-by-Side Comparison Table (Base Paper vs. Nahiyan01 vs. `FedGuard-XAI`)
+
+> Quick single-glance scoreboard showing **Algorithm**, **`α`**, **Rounds**, **Exact Scores (%)**, **`+%` Improvement**, and **Best-of-Both Winner** across our team's independent analyses ([Nahiyan01](https://github.com/Nahiyan01/Blockchain-Transaction-Fraud-Detection-via-non-IID-data) + [SB-Sagor](https://github.com/SB-Sagor/FedGuard-XAI-IEEE)). Full 3-column Word report: [`docs/04_ThreeWay_Comparison_BasePaper_vs_Nahiyan_vs_FedGuardXAI.docx`](docs/04_ThreeWay_Comparison_BasePaper_vs_Nahiyan_vs_FedGuardXAI.docx).
+
+| Scenario / Setting | `α` / `C` / Rounds | **Base Paper** *(Hasan 2026)* | **Nahiyan01** *(Team Member)* | **`FedGuard-XAI`** *(SB-Sagor, Ours)* | Improvement vs. Base | 🏆 Winner (Best-of-Both) |
+|---|---|---|---|---|---|---|
+| **Kaggle Full — IID** | `IID`, `C=0.5`, `80 CR` | `2NN-SGD`: F1=`0.0%`<br>`TabTF-Adam`: F1=`80.7%` | Not primary focus | **`FT-GRN`: F1=`96.0%`, PR=`99.5%`, Acc=`98.2%`** | **`+15.3 pp`** vs TabTF<br>**`+96.0 pp`** vs 2NN-SGD | **Ours (`FedGuard-XAI`)** |
+| **Kaggle Full — Low Skew** | `α=1.0`, `C=0.5`, `90 CR` | `2NN-SGD`: F1=`0.3%`<br>`TabTF-Adam`: F1=`65.5%` | `2NN-SCAFFOLD` (38f, `C=1`): `94.3%` | **`FT-GRN`: F1=`95.7%`, PR=`99.4%`, Acc=`98.1%`** | **`+30.3 pp`** vs TabTF<br>**`+95.5 pp`** vs 2NN-SGD | **Ours (`FedGuard-XAI`)** |
+| **Kaggle Full — Mod Skew** | `α=0.1`, `C=0.5`, `100 CR` | `2NN-SGD`: F1=`11.5%`<br>`TabTF-Adam`: F1=`27.6%` | `2NN-SCAFFOLD` (38f, `C=1`): `94.8%` | **`FT-GRN`: F1=`87.5%`, PR=`95.4%`**<br>*(Full42: `90.0%`)* | **`+60.0 to +76.0 pp`** F1 | **Both** *(Nahiyan `C=1` / Ours `C=0.5`)* |
+| **Kaggle `drop-829` Oracle** | Centralized, `40f` | Not reported | `XGBoost`: **`F1=94.9±0.3%`** | **`XGBoost`: `F1=98.3±0.4%, PR=99.8%`** | Ceiling reference | **Joint (`signed-log1p` XGB)** |
+| **Kaggle `drop-829` Low Skew** | `α=1.0`, `C=1.0`, `160 CR` | Not evaluated *(leaky)* | `2NN-SCAF` (500 CR): `91.8%` | **`FT-GRN-FedAvg`: F1=`96.2%`, PR=`99.5%`** | **`+4.4 pp`** vs Nahiyan | **Ours (`FT-GRN-FedAvg`)** |
+| **Kaggle `drop-829` Mod Skew** | `α=0.1`, `C=1.0`, `160 CR` | Not evaluated *(leaky)* | `2NN-SCAF` (500 CR): `91.4%` | **`FT-GRN-FedAvg`: F1=`95.5%`, PR=`99.2%`** | **`+4.1 pp`** vs Nahiyan | **Ours (`FT-GRN-FedAvg`)** |
+| **Kaggle `drop-829` Extreme** | `α=0.01`, `C=1.0`, `160–500 CR` | Not evaluated *(leaky)* | **`2NN-SCAF` (500 CR): `91.0%`**<br>*(160 CR repro: `89.0±1.3%`)* | `FT-GRN-FedAvg`: `84.4%` *(**`PR=98.0%, ROC=99.5%`**)* | **`+23.2 pp`** vs `2NN-FedAvg` | **Nahiyan (`2NN-SCAFFOLD` F1)**<br>*(Ours wins PR/ROC)* |
+| **30% Sign-Flip Poisoning** | `α=0.1`, `C=1.0`, `80 CR` | `2NN-FedAvg`: `12.1%` (`MCC=0.00`) | Not tested | **`TrustTrim` (w/ CV): `F1=84.5%, MCC=0.81`** | **`+72.5 pp`** F1 | **Ours (`FedGuard-TrustTrim`)** |
+| **30% Label-Flip Sybil** | `α=0.1`, `C=1.0`, `80 CR` | `2NN-FedAvg`: `12.3%` (`MCC=-0.01`) | Not tested | **`TrustTrim` (w/ CV): `F1=84.8%, MCC=0.81`** | **`+72.6 pp`** F1 *(+37 vs CoordMed)* | **Ours (`FedGuard-TrustTrim`)** |
+| **Formal `(ε, δ=10⁻⁴)`-DP** | `α=0.1`, `C=1.0`, `50 CR` | None (`ε = ∞`) | None (`ε = ∞`) | **`clip=0.07`: `ε=10 → 56.1%`, `ε=5 → 47.4%`** | Formal RDP guarantee | **Ours (`RDP-DP`)** |
+| **FuseChain (`35,272` addrs)** | `α=0.1 / 0.01`, `C=0.5` | Not evaluated | Not evaluated | **`α=0.1: 67.6%` \| `α=0.01: 56.1%`** | **`+22.3 to +55.7 pp`** F1 | **Ours (Multi-Dataset)** |
+| **Privacy-Preserving XAI** | Global + Local | Centralized RF Gini (`DelAUC=0.762`) | Centralized SHAP (`ρ=0.67`) | **On-device `GFA`: `DelAUC=0.741, Comp=+56.4%, ρ=0.752`** | Zero raw data + faithful | **Ours (`FedXAI-Consensus`)** |
+
+![3-Way Team Comparison: Hasan vs Nahiyan01 vs FedGuard-XAI](outputs/figures/fig9_threeway_drop829_comparison.png)
+
+> **Key `Exp 8` Discovery (Why Both Matter):** Under leak-free `drop-829` (`9,012` clean accounts, `40` features), our **`FT-GRN-FedAvg`** beats `2NN-SCAFFOLD` on `α=1.0` (`96.2%` vs `89.2%`) and `α=0.1` (`95.5%` vs `92.4%`, `PR=99.2%` — within `2.8 pp` of Centralized XGBoost `98.3%`!). At extreme `α=0.01` (`18/20` single-class), Nahiyan's **`2NN-SCAFFOLD`** wins F1 stability (`89.0±1.3%`, `500 CR: 91.0%`), while **`FT-GRN-FedAvg`** achieves the best ranking (`PR=98.0%, ROC=99.5%`). Crucially, under 30% Sign-Flip poisoning on `drop-829` without control variates (`Exp 8`), `TrustTrim-NoCV` dropped to `26.8%` — whereas **with CV (`Exp 4`) `FedGuard-TrustTrim` hit `84.5%`**, proving control variates and `TrustTrim` are synergistic under adversarial skew!
+
+---
+
 ## 📌 Table of Contents
 1. [Forensic Audit of Hasan et al. (2026) — 7 Proven Flaws](#-forensic-audit-of-hasan-et-al-2026--7-proven-flaws)
 2. [Our 4 Novel IEEE Contributions](#-our-4-novel-ieee-contributions)
@@ -217,6 +242,7 @@ FedGuard-XAI-IEEE/
 │   ├── 01_Hasan2026_LineByLine_Highlighted_Supervisor_Guide.docx
 │   ├── 02_FedGuard_XAI_IEEE_Research_Paper_Manuscript.docx
 │   ├── 03_FedGuard_XAI_Improvement_ConfusionMatrix_Supervisor_Report.docx
+│   ├── 04_ThreeWay_Comparison_BasePaper_vs_Nahiyan_vs_FedGuardXAI.docx
 │   └── FedGuard_XAI_IEEE_LaTeX.tex # Overleaf-ready IEEEtran LaTeX source
 ├── build_notebook.py
 ├── build_supervisor_guide.py

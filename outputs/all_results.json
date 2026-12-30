@@ -33241,7 +33241,7 @@
         "train_time_sec_mean": 148.73774493315722,
         "train_time_sec_std": 6.957996441551969
       },
-      "Nahiyan-2NN-SCAFFOLD": {
+      "2NN-SCAFFOLD": {
         "n_seeds": 5,
         "accuracy_mean": 0.9661674986134221,
         "accuracy_std": 0.004168967381689655,
@@ -33348,7 +33348,7 @@
         "train_time_sec_mean": 161.35401220815257,
         "train_time_sec_std": 15.578119157802885
       },
-      "Nahiyan-2NN-SCAFFOLD": {
+      "2NN-SCAFFOLD": {
         "n_seeds": 5,
         "accuracy_mean": 0.9761508596783139,
         "accuracy_std": 0.0053773487048433995,
@@ -33455,7 +33455,7 @@
         "train_time_sec_mean": 99.93997330819256,
         "train_time_sec_std": 5.348307806286122
       },
-      "Nahiyan-2NN-SCAFFOLD": {
+      "2NN-SCAFFOLD": {
         "n_seeds": 5,
         "accuracy_mean": 0.9647254575707155,
         "accuracy_std": 0.008579769542030933,

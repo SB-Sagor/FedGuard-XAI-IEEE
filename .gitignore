@@ -16,3 +16,9 @@ Thumbs.db
 *.log
 *.tmp
 ~$*.docx
+
+# Local-only internal team comparison files (kept on disk, excluded from GitHub)
+docs/04_ThreeWay_Comparison_BasePaper_vs_Nahiyan_vs_FedGuardXAI.docx
+build_threeway_comparison_doc.py
+visualization/generate_threeway_fig.py
+outputs/figures/fig9_threeway_drop829_comparison.png

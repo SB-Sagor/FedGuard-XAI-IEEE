@@ -1,6 +1,6 @@
 """Exp 8: Leak-Free drop-829 (9,012 rows, ~40 clean features) Joint Benchmark.
 
-Directly compares Nahiyan01's clean drop-829 + SCAFFOLD + XGBoost Oracle protocol
+Directly compares the leak-free drop-829 + SCAFFOLD + XGBoost Oracle protocol
 against our FT-GRN, FedLA-Prox-NoCV, and FedGuard-TrustTrim on identical splits.
 """
 import json
@@ -105,7 +105,7 @@ def run_scaffold_2nn(
     batch_size: int = 64,
     seed: int = 42,
 ) -> Dict:
-    """Reproduce Nahiyan01's 2NN + SCAFFOLD cleanly in PyTorch on identical splits."""
+    """Reproduce 2NN + SCAFFOLD cleanly in PyTorch on identical splits."""
     set_seed(seed)
     t0 = time.perf_counter()
     num_clients = len(partitions)
@@ -113,7 +113,7 @@ def run_scaffold_2nn(
     y_tr_t = torch.from_numpy(y_train).long()
     X_te_t = torch.from_numpy(X_test).float()
 
-    # Balanced class weights mirroring Nahiyan01's setup
+    # Balanced class weights mirroring standard balanced class-weight setup
     counts = torch.bincount(y_tr_t, minlength=2).float()
     cls_w = counts.sum() / (2.0 * counts.clamp(min=1.0))
     criterion = nn.CrossEntropyLoss(weight=cls_w)
@@ -202,7 +202,7 @@ def _worker(job: Dict):
         return job["key"], m
 
     parts = partition_dirichlet(y_tr, num_clients=20, alpha=alpha, min_samples=12, seed=sd)
-    if method == "Nahiyan-2NN-SCAFFOLD":
+    if method == "2NN-SCAFFOLD":
         return job["key"], run_scaffold_2nn(X_tr, y_tr, X_te, y_te, parts, rounds=160, lr=0.03, seed=sd)
 
     if method == "2NN-FedAvg":
@@ -260,7 +260,7 @@ def main():
 
     SEEDS = [42, 101, 202, 303, 404]
     alphas = [1.0, 0.1, 0.01]
-    fl_methods = ["2NN-FedAvg", "Nahiyan-2NN-SCAFFOLD", "FT-GRN-FedAvg", "FT-GRN-FedLAProx-NoCV", "FedGuard-TrustTrim"]
+    fl_methods = ["2NN-FedAvg", "2NN-SCAFFOLD", "FT-GRN-FedAvg", "FT-GRN-FedLAProx-NoCV", "FedGuard-TrustTrim"]
 
     jobs = [{"key": ("centralized", "XGBoost-Centralized"), "method": "XGBoost-Centralized", "alpha": 1.0, "seed": sd} for sd in SEEDS]
     for a in alphas:

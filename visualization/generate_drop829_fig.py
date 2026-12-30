@@ -40,9 +40,8 @@ def main():
     x = np.arange(len(alphas))
     w = 0.16
     for i, (mk, col, lbl) in enumerate(methods):
-        key = mk if mk in e8["a=1.0"] else f"Nahiyan-{mk}"
-        vals = np.array([e8[a][key]["fraud_f1_mean"] for a in alphas])
-        errs = np.array([e8[a][key]["fraud_f1_std"] for a in alphas])
+        vals = np.array([e8[a][mk]["fraud_f1_mean"] for a in alphas])
+        errs = np.array([e8[a][mk]["fraud_f1_std"] for a in alphas])
         lo = np.minimum(vals, errs)
         hi = np.minimum(1.0 - vals, errs)
         ax1.bar(x + (i - 2) * w, vals, w, yerr=[lo, hi], capsize=2, color=col, label=lbl, edgecolor="white", lw=0.6)
@@ -59,8 +58,8 @@ def main():
     # Panel (b): PR-AUC & ROC-AUC on α=0.01 (Extreme Skew, drop-829)
     m_sub = ["2NN-FedAvg", "2NN-SCAFFOLD", "FT-GRN-FedAvg", "FT-GRN-FedLAProx-NoCV"]
     lbl_sub = ["2NN-\nFedAvg", "2NN-\nSCAFFOLD", "FT-GRN-\nFedAvg\n(Ours)", "FT-GRN+\nLA-Prox\n(Ours)"]
-    prs = [e8["a=0.01"][m if m in e8["a=0.01"] else f"Nahiyan-{m}"]["pr_auc_mean"] for m in m_sub]
-    rocs = [e8["a=0.01"][m if m in e8["a=0.01"] else f"Nahiyan-{m}"]["roc_auc_mean"] for m in m_sub]
+    prs = [e8["a=0.01"][m]["pr_auc_mean"] for m in m_sub]
+    rocs = [e8["a=0.01"][m]["roc_auc_mean"] for m in m_sub]
     bx = np.arange(len(m_sub))
     bw = 0.34
     ax2.bar(bx - bw / 2, prs, bw, color="#0B5FA5", label="PR-AUC")

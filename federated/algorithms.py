@@ -175,7 +175,7 @@ def _aggregate_trust_trim(
     norm_clip_mult: float = 2.0,
     trim_beta: float = 0.1,
     dp_clip: Optional[float] = None,
-) -> Tuple[torch.Tensor, float]:
+) -> Tuple[torch.Tensor, float, torch.Tensor]:
     """TrustTrim Byzantine-robust aggregation.
 
     1. Stack client deltas D in R^{M x P} and apply adaptive norm clipping R.
@@ -205,7 +205,7 @@ def _aggregate_trust_trim(
 
     trust = torch.clamp(cosines, min=0.0) ** cosine_power
     if float(trust.sum().item()) < 1e-6:
-        return ref, clip_r
+        return ref, clip_r, trust
 
     size_t = torch.sqrt(torch.tensor(sizes, dtype=clipped.dtype, device=clipped.device).clamp(min=1.0))
     weights = size_t * trust
@@ -224,7 +224,7 @@ def _aggregate_trust_trim(
         agg = 0.75 * weighted_avg + 0.25 * trimmed
     else:
         agg = weighted_avg
-    return agg, clip_r
+    return agg, clip_r, trust
 
 
 def run_federated_experiment(
@@ -340,6 +340,7 @@ def run_federated_experiment(
 
         deltas = []
         sizes = []
+        active_cids = []
         round_losses = []
         cv_updates = []
 
@@ -420,7 +421,15 @@ def run_federated_experiment(
             w_local = get_flat_params(local_model)
             delta = w_local - w_global
 
-            # Update control variates for honest/participating clients
+            # Apply model-poisoning attacks on malicious client delta BEFORE CV computation & upload
+            if cid in mal_clients:
+                if attack_type == "sign_flip":
+                    delta = -3.0 * delta
+                elif attack_type == "gaussian_poison":
+                    d_norm = max(0.05, float(delta.norm().item()))
+                    delta = torch.randn_like(delta) * (d_norm * 2.5 / math.sqrt(n_params))
+
+            # Update control variates from the uploaded delta (zero oracle knowledge)
             if use_cv:
                 denom = max(1e-4, n_steps * curr_lr)
                 c_new = c_locals[cid] - c_global - delta / denom
@@ -430,16 +439,9 @@ def run_federated_experiment(
                     c_new = c_new * (5.0 / c_norm)
                 cv_updates.append((cid, c_new - c_locals[cid], c_new))
 
-            # Apply model-poisoning attacks on malicious client delta before server upload
-            if cid in mal_clients:
-                if attack_type == "sign_flip":
-                    delta = -3.0 * delta
-                elif attack_type == "gaussian_poison":
-                    d_norm = max(0.05, float(delta.norm().item()))
-                    delta = torch.randn_like(delta) * (d_norm * 2.5 / math.sqrt(n_params))
-
             deltas.append(delta)
             sizes.append(n_k)
+            active_cids.append(cid)
 
             # Communication: server -> client (download) + client -> server (upload)
             total_comm_kb += 2.0 * param_kb
@@ -448,20 +450,27 @@ def run_federated_experiment(
             continue
 
         # --- Server Aggregation ---
-        if algo == "fedguard":
-            agg_delta, used_clip = _aggregate_trust_trim(
+        trust_map: Dict[int, float] = {}
+        if sigma > 0.0:
+            # Strict textbook DP-FedAvg: clip every delta to L2 <= dp_clip and average uniformly (1/M)
+            # so aggregate L2 sensitivity is EXACTLY dp_clip / M for Poisson-subsampled Gaussian RDP.
+            stack = torch.stack(deltas, dim=0)
+            norms = stack.norm(dim=1).clamp(min=1e-8)
+            clipped = stack * torch.clamp(dp_clip / norms, max=1.0).unsqueeze(1)
+            agg_delta = clipped.mean(dim=0)
+            used_clip = dp_clip
+        elif algo == "fedguard":
+            agg_delta, used_clip, trust = _aggregate_trust_trim(
                 deltas,
                 sizes,
                 cosine_power=1.0,
                 norm_clip_mult=2.0,
                 trim_beta=0.1,
-                dp_clip=dp_clip if sigma > 0 else None,
+                dp_clip=None,
             )
+            trust_map = {cid: float(trust[i].item()) for i, cid in enumerate(active_cids)}
         elif algo in ("coord_median", "coord_median_laprox"):
             stack = torch.stack(deltas, dim=0)
-            if sigma > 0:
-                norms = stack.norm(dim=1).clamp(min=1e-8)
-                stack = stack * torch.clamp(dp_clip / norms, max=1.0).unsqueeze(1)
             agg_delta = torch.median(stack, dim=0).values
             used_clip = dp_clip
         else:
@@ -469,13 +478,10 @@ def run_federated_experiment(
             total_sz = float(sum(sizes))
             agg_delta = torch.zeros_like(w_global)
             for d, sz in zip(deltas, sizes):
-                if sigma > 0:
-                    dn = d.norm().clamp(min=1e-8)
-                    d = d * min(1.0, dp_clip / float(dn.item()))
                 agg_delta.add_(d, alpha=sz / total_sz)
             used_clip = dp_clip
 
-        # Optional DP Gaussian noise injection
+        # Optional DP Gaussian noise injection (exact sensitivity = used_clip / M)
         if sigma > 0.0:
             noise_std = sigma * used_clip / float(len(deltas))
             agg_delta = agg_delta + torch.randn_like(agg_delta) * noise_std
@@ -491,14 +497,12 @@ def run_federated_experiment(
         if not torch.isfinite(w_global).all():
             w_global = torch.nan_to_num(w_global, nan=0.0, posinf=5.0, neginf=-5.0)
 
-        # Update server control variate conservatively
-        if use_cv and cv_updates:
+        # Update server control variate cleanly (zero oracle knowledge; disabled under finite DP)
+        if use_cv and cv_updates and sigma == 0.0:
             avg_dc = torch.zeros_like(c_global)
             for cid, dc, c_new in cv_updates:
-                # Only fold honest-scale updates into control variate
-                if cid not in mal_clients or algo != "fedguard":
-                    c_locals[cid] = c_new
-                    avg_dc.add_(dc, alpha=1.0 / num_clients)
+                c_locals[cid] = c_new
+                avg_dc.add_(dc, alpha=1.0 / num_clients)
             c_global = c_global + 0.5 * avg_dc
 
         if r == 1 or r % log_curve_every == 0 or r == rounds:

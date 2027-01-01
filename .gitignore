@@ -17,8 +17,17 @@ Thumbs.db
 *.tmp
 ~$*.docx
 
-# Local-only internal team comparison files (kept on disk, excluded from GitHub)
+# Local-only internal team comparison files & local HTML/PDF builders (kept on disk, excluded from GitHub)
 docs/04_ThreeWay_Comparison_BasePaper_vs_Nahiyan_vs_FedGuardXAI.docx
+docs/09_ThreeWay_Proof_Fail_vs_Win_Hasan_Nahiyan_FedGuardXAI.pdf
+docs/FedGuard_XAI_IEEE_Complete_Report.pdf
+docs/FedGuard_XAI_Supervisor_Defense_Slides.pdf
+docs/FedGuard_XAI_Supervisor_Defense_Slides.pptx
+docs/build_*.py
 build_threeway_comparison_doc.py
+build_dashboard.py
+build_pdfs.py
+build_slides_pptx.py
+dashboard/
 visualization/generate_threeway_fig.py
 outputs/figures/fig9_threeway_drop829_comparison.png
